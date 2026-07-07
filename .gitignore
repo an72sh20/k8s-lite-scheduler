@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+*.pyc
+scheduler.db
+server.log
+worker*.log
+.DS_Store
