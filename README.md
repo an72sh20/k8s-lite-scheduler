@@ -120,15 +120,31 @@ to `PENDING` with `retries: 1`. Start a new worker and it'll pick the job up
 and finish it. This is the live version of what `test_heartbeat_failover.py`
 verifies automatically.
 
-## Automated test
+## Automated tests
 
-`test_heartbeat_failover.py` spins up the server and a worker, kills the
-worker mid-job, and asserts the control plane detects it and requeues
-correctly, then confirms a second worker completes it:
+`tests/` has a pytest suite that automates everything in the demo script
+above, no manual curl commands or terminal juggling required. Each test
+spins up its own control plane subprocess on a clean SQLite file and tears
+it down afterward, so tests don't leak state into each other.
 
 ```bash
-python test_heartbeat_failover.py
+pytest
 ```
+
+What's covered:
+
+| Test | What it proves |
+|---|---|
+| `test_basic_job_completes` | A submitted job runs through to `COMPLETED`. |
+| `test_idempotency_key_prevents_duplicate` | Resubmitting the same `idempotency_key` returns the same job, no duplicate row created. |
+| `test_flaky_job_retries_then_succeeds` | A task that fails twice then succeeds ends up `COMPLETED` with `retries == 2`. |
+| `test_job_fails_after_exhausting_retries` | A task that always fails ends up `FAILED` once `max_retries` is hit. |
+| `test_worker_death_triggers_requeue_and_failover` | Killing a worker mid-job gets detected via missed heartbeats, the job requeues, and a second worker completes it. |
+
+The failover test takes about 20 seconds on its own since it has to wait
+out the real 6-second heartbeat timeout rather than mocking it away, that's
+a deliberate tradeoff to test actual timing behaviour. Full suite runs in
+under a minute.
 
 ## Design notes worth mentioning in an interview
 

@@ -5,3 +5,4 @@ scheduler.db
 server.log
 worker*.log
 .DS_Store
+.pytest_cache/
